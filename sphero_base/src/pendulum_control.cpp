@@ -30,9 +30,7 @@ int main(int argc, char **argv)
     double angleStar = 0.0;
 
     double maxMotorTorque = 0.5;
-
-    double mBody = 0.086, mPend = 0.148, iBody = 0.00025234, iPend = 7.5331E-05, R=0.06, rho=0.2656, g=9.8;
-
+    
     rclcpp::init(argc, argv);
     auto node = std::make_shared<rclcpp::Node>("pendulum_control_node");
 
@@ -60,9 +58,6 @@ int main(int argc, char **argv)
     double errOld = 0.0;
     double oldTime = node->now().seconds();
     double integralPart = 0.0;
-
-    //double feedforward = (mPend*g * sin(angleStar)*rho*(mBody*R*R + mPend*R*R + iBody + iPend))/(mPend*rho*cos(angleStar)*R + mBody*R*R + mPend*R*R+iBody);
-    double feedforward = mPend * g * rho * sin(angleStar);
     
     while(rclcpp::ok())
     {
@@ -70,16 +65,13 @@ int main(int argc, char **argv)
         double dt = currentTime - oldTime;
         double err = pendulumRealAngle - angleStar;
         RCLCPP_INFO(node->get_logger(), "Err: %f", err);
-        integralPart += err*dt;
-        double feedback = kp * err  + kd * pendulumRealAngVel + ki*integralPart;
-
-        double torque = 0*feedforward + feedback;
+        
+        // нужно рассчитать момент, подаваемый на двигатель
+        double torque = 0.0;
         double clampedTorque = std::clamp(torque, -maxMotorTorque, maxMotorTorque);
         pendulum_torque.data = clampedTorque;
 
         publisher->publish(pendulum_torque);
-        RCLCPP_INFO(node->get_logger(), "Feedforward: %f", feedforward);
-        RCLCPP_INFO(node->get_logger(), "Torque: %f", torque);
         RCLCPP_INFO(node->get_logger(), "ClampedTorque: %f", clampedTorque);
 
         oldTime = currentTime;

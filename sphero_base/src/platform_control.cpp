@@ -8,7 +8,7 @@ void signal_handler(int sig)
 {
     geometry_msgs::msg::Twist vel;
     publisher->publish(vel);
-    rclcpp::shutdown(); // это обязательно
+    rclcpp::shutdown(); 
 }
 
 
@@ -20,6 +20,7 @@ int main(int argc, char **argv)
     auto node = std::make_shared<rclcpp::Node>("platform_control_node");
 
     publisher = node->create_publisher<geometry_msgs::msg::Twist>("platform_vel", 10);
+    
     node->declare_parameter<double>("amp", 1.0);
     amp = node->get_parameter("amp").as_double();
 
@@ -33,7 +34,9 @@ int main(int argc, char **argv)
     while(rclcpp::ok())
     {
         double timeNow = node->now().seconds();
-        double currentVel = amp * sin(2*M_PI*hz*timeNow);
+
+        // здесь нужно рассчитать скорость платформы в текущий момент времени
+        double currentVel = 0.0;
         vel.linear.x = currentVel;
 
         publisher->publish(vel);
